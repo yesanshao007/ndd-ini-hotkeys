@@ -10,10 +10,25 @@ permissions:
   contents: read
 
 jobs:
+  test-core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test section moves with ASan and UBSan
+        run: |
+          clang++ -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Wconversion -Werror \
+            -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer \
+            section_move_test.cpp -o section_move_test
+          ./section_move_test
+
   build:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Install Qt 5.15.2 for MSVC x64
         uses: jurplel/install-qt-action@v4
@@ -26,9 +41,7 @@ jobs:
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           if errorlevel 1 exit /b 1
-          set "NDD_SDK_ROOT=%GITHUB_WORKSPACE%\third_party\ndd108"
-          if not exist "%NDD_SDK_ROOT%\x64\Release\qmyedit_qt5.lib" exit /b 1
-          cl /nologo /EHsc /std:c++17 section_move_test.cpp /Fe:section_move_test.exe
+          cl /nologo /EHsc /std:c++17 /utf-8 /W4 /WX section_move_test.cpp /Fe:section_move_test.exe
           if errorlevel 1 exit /b 1
           section_move_test.exe
           if errorlevel 1 exit /b 1
@@ -36,6 +49,10 @@ jobs:
           if errorlevel 1 exit /b 1
           nmake
           if errorlevel 1 exit /b 1
+          dumpbin /nologo /exports build\ndd_ini_hotkeys.dll > build\exports.txt
+          if errorlevel 1 exit /b 1
+          findstr /R /C:" NDD_PROC_IDENTIFY$" build\exports.txt || exit /b 1
+          findstr /R /C:" NDD_PROC_MAIN$" build\exports.txt || exit /b 1
 
       - name: Upload DLL
         uses: actions/upload-artifact@v6

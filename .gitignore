@@ -1,0 +1,10 @@
+# qmake, Qt Creator and local test builds
+/.qmake.stash
+/*.pro.user*
+/Makefile*
+/build/
+/debug/
+/release/
+/section_move_test
+/section_move_test.exe
+/section_move_test.obj
