@@ -9,10 +9,9 @@
 #include <QStatusBar>
 #include <QWidget>
 
-#include <algorithm>
 #include <functional>
-#include <limits>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -27,13 +26,11 @@ struct FoldState {
 };
 
 std::vector<FoldState> capture_folds(QsciScintilla* editor,
-                                     const std::string& text,
                                      const ini_move::Plan& plan) {
     std::vector<FoldState> folds;
-    const auto headers = ini_move::section_starts(text);
-    folds.reserve(headers.size());
+    folds.reserve(plan.headers.size());
     editor->SendScintilla(QsciScintillaBase::SCI_COLOURISE, 0UL, -1L);
-    for (const auto old_offset : headers) {
+    for (const auto old_offset : plan.headers) {
         const long line = editor->SendScintilla(QsciScintillaBase::SCI_LINEFROMPOSITION,
                                                 static_cast<unsigned long>(old_offset));
         if (!(editor->SendScintilla(QsciScintillaBase::SCI_GETFOLDLEVEL,
@@ -50,12 +47,13 @@ std::vector<FoldState> capture_folds(QsciScintilla* editor,
             : editor->SendScintilla(QsciScintillaBase::SCI_GETFOLDEXPANDED,
                                     static_cast<unsigned long>(line)) != 0;
 
-        folds.push_back({ini_move::remap_header(plan, old_offset), expanded});
+        // Only the two adjacent headers can change order. Either may be
+        // absent from the fold list if the lexer skipped it.
+        FoldState fold{ini_move::remap_header(plan, old_offset), expanded};
+        if (!folds.empty() && folds.back().new_offset > fold.new_offset)
+            std::swap(folds.back(), fold);
+        folds.push_back(fold);
     }
-    std::sort(folds.begin(), folds.end(),
-              [](const FoldState& a, const FoldState& b) {
-                  return a.new_offset < b.new_offset;
-              });
     return folds;
 }
 
@@ -104,11 +102,14 @@ void move_current_section(QWidget* host,
         show_status(host, QStringLiteral("当前文档超过插件的 64 MiB 安全上限"));
         return;
     }
-    std::vector<char> bytes(static_cast<std::size_t>(length) + 1);
-    editor->SendScintilla(QsciScintillaBase::SCI_GETTEXT,
-                          static_cast<unsigned long>(bytes.size()),
-                          static_cast<void*>(bytes.data()));
-    const std::string text(bytes.data(), static_cast<std::size_t>(length));
+    // SCI_GETTEXTRANGE writes one extra NUL, excluded from its byte count.
+    std::string text(static_cast<std::size_t>(length) + 1, '\0');
+    if (editor->SendScintilla(QsciScintillaBase::SCI_GETTEXTRANGE,
+                              0L, length, text.data()) != length) {
+        show_status(host, QStringLiteral("文档读取不完整，已取消移动"));
+        return;
+    }
+    text.resize(static_cast<std::size_t>(length));
     const long current_pos = editor->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS);
     if (current_pos < 0) return;
 
@@ -119,15 +120,13 @@ void move_current_section(QWidget* host,
         show_status(host, QString::fromStdString(error));
         return;
     }
-    if (plan.first > static_cast<std::size_t>(std::numeric_limits<long>::max()) ||
-        plan.last > static_cast<std::size_t>(std::numeric_limits<long>::max())) return;
 
     // Selection replacement and fold changes may scroll to a temporary caret.
     // Keep the user's display position while moving the caret with the Section.
     const long first_visible_line = editor->SendScintilla(
         QsciScintillaBase::SCI_GETFIRSTVISIBLELINE);
     const long x_offset = editor->SendScintilla(QsciScintillaBase::SCI_GETXOFFSET);
-    const auto folds = capture_folds(editor, text, plan);
+    const auto folds = capture_folds(editor, plan);
     const bool updates_enabled = editor->updatesEnabled();
     if (updates_enabled) editor->setUpdatesEnabled(false);
     editor->SendScintilla(QsciScintillaBase::SCI_BEGINUNDOACTION);
@@ -144,6 +143,8 @@ void move_current_section(QWidget* host,
                           static_cast<unsigned long>(first_visible_line));
     editor->SendScintilla(QsciScintillaBase::SCI_SETXOFFSET,
                           static_cast<unsigned long>(x_offset));
+    // REPLACESEL remembered the end of the temporary selection for ↑/↓.
+    editor->SendScintilla(QsciScintillaBase::SCI_CHOOSECARETX);
     if (updates_enabled) editor->setUpdatesEnabled(true);
     show_status(host, direction < 0 ? QStringLiteral("Section 已上移")
                                     : QStringLiteral("Section 已下移"));
@@ -153,9 +154,9 @@ void move_current_section(QWidget* host,
 
 extern "C" NDD_EXPORT bool NDD_PROC_IDENTIFY(NDD_PROC_DATA* data) {
     if (!data) return false;
-    data->m_strPlugName = QStringLiteral("INI Section 移动 1.4.1");
+    data->m_version = QStringLiteral("1.4.2-dev");
+    data->m_strPlugName = QStringLiteral("INI Section 移动 ") + data->m_version;
     data->m_strComment = QStringLiteral("Ctrl+Alt+上/下移动光标所在的完整 Section");
-    data->m_version = QStringLiteral("1.4.1");
     data->m_auther = QStringLiteral("Codex");
     data->m_menuType = 1;
     return true;
