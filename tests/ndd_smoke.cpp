@@ -1,6 +1,7 @@
 // Load the built plugin with a portable Notepad-- distribution's own Qt
 // and qmyedit DLLs. No installed editor or user files are involved.
 #include <pluginGl.h>
+#include <qscilexerproperties.h>
 #include <qsciscintilla.h>
 #include <QAction>
 #include <QApplication>
@@ -34,6 +35,7 @@ int main(int argc, char** argv) {
     std::printf("Qt %s, plugin %s\n", qVersion(), qPrintable(data.m_version));
 
     QWidget host;
+    QsciLexerProperties ini;
     QsciScintilla editor(&host);
     QMenu menu(&host);
     data.m_rootMenu = &menu;
@@ -43,14 +45,17 @@ int main(int argc, char** argv) {
     CHECK(actions[0]->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Up));
     CHECK(actions[1]->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Down));
 
-    editor.SendScintilla(Sci::SCI_SETLEXER, Sci::SCLEX_PROPERTIES);
-    editor.SendScintilla(Sci::SCI_SETPROPERTY, "fold", "1");
+    // Follow ScintillaEditView's INI setup, including fold notifications.
+    editor.setFolding(QsciScintilla::BoxedTreeFoldStyle);
+    editor.setLexer(&ini);
     const std::string original = "[A]\r\nx=1\r\n[B]\r\ny=2\r\n\r\n[C]\r\nz=3";
     const std::string moved = "[A]\r\nx=1\r\n[C]\r\nz=3\r\n\r\n[B]\r\ny=2";
-    editor.SendScintilla(Sci::SCI_SETTEXT, original.c_str());
-    editor.SendScintilla(Sci::SCI_EMPTYUNDOBUFFER);
+    editor.setText(QString::fromStdString(original));
+    CHECK(editor.text().toUtf8().toStdString() == original);
     editor.SendScintilla(Sci::SCI_COLOURISE, 0UL, -1L);
-    editor.SendScintilla(Sci::SCI_TOGGLEFOLD, 2);
+    CHECK(editor.SendScintilla(Sci::SCI_GETLEXER) == Sci::SCLEX_PROPERTIES);
+    CHECK(editor.SendScintilla(Sci::SCI_GETFOLDLEVEL, 2) & Sci::SC_FOLDLEVELHEADERFLAG);
+    editor.SendScintilla(Sci::SCI_FOLDLINE, 2UL, static_cast<long>(Sci::SC_FOLDACTION_CONTRACT));
     CHECK(!editor.SendScintilla(Sci::SCI_GETLINEVISIBLE, 3));
     editor.SendScintilla(Sci::SCI_SETEMPTYSELECTION, static_cast<unsigned long>(original.size()));
     actions[0]->trigger();
