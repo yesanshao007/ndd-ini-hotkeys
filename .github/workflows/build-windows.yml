@@ -49,10 +49,40 @@ jobs:
           if errorlevel 1 exit /b 1
           nmake
           if errorlevel 1 exit /b 1
-          dumpbin /nologo /exports build\ndd_ini_hotkeys.dll > build\exports.txt
+          qmake -o Makefile.smoke ndd_ini_hotkeys.pro CONFIG+=ndd_smoke
           if errorlevel 1 exit /b 1
-          findstr /R /C:" NDD_PROC_IDENTIFY$" build\exports.txt || exit /b 1
-          findstr /R /C:" NDD_PROC_MAIN$" build\exports.txt || exit /b 1
+          nmake /f Makefile.smoke
+          if errorlevel 1 exit /b 1
+
+      - name: Test plugin with stable and previous Notepad-- runtimes
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          # Primary stable release first. Pin the upstream Windows x64 ZIPs.
+          $versions = [ordered]@{
+            '3.9.3' = 'd4d40d691499582af426153e1ec5891547fe73a722b69fa00ef8f0429fe702df'
+            '3.9.2' = '68e95ba7b5f97e98e60ef571ecd8a1e99f7a88052e99cabc4bf25eb7b1eae910'
+          }
+          foreach ($v in $versions.Keys) {
+            Write-Host "Testing Notepad-- $v"
+            $name = "Notepad--v$v-win10-portable"
+            $zip = "$env:RUNNER_TEMP\$name.zip"
+            $dir = "$env:RUNNER_TEMP\$name"
+            $url = "https://github.com/cxasm/notepad--/releases/download/notepad-v$v/$name.zip"
+            Invoke-WebRequest $url -OutFile $zip -MaximumRetryCount 2
+            if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $versions[$v]) {
+              throw "Unexpected SHA-256 for $name"
+            }
+            Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+            Copy-Item build\ndd_smoke.exe $dir
+            Copy-Item build\ndd_ini_hotkeys.dll "$dir\plugin"
+            # Keep the build kit off the search path during the actual test.
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+            $env:QT_PLUGIN_PATH = $dir
+            $env:QT_QPA_PLATFORM_PLUGIN_PATH = "$dir\platforms"
+            & "$dir\ndd_smoke.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Notepad-- $v runtime test failed ($LASTEXITCODE)" }
+          }
 
       - name: Upload DLL
         uses: actions/upload-artifact@v6

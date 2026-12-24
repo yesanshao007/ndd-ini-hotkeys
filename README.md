@@ -4,7 +4,19 @@
 
 **[下载 v1.4.1 正式版 · Windows x64](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/download/v1.4.1/NddIniHotkeys-v1.4.1-windows-x64.zip)** · [发布说明及 SHA-256](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/tag/v1.4.1) · [反馈问题](https://github.com/yesanshao007/ndd-ini-hotkeys/issues)
 
-这是适用于 **Windows x64 / Notepad-- 3.9.2** 的第三方插件。使用者已在工作电脑上验证 v1.4.1 正式版，暂未发现问题。其他版本和平台尚未验证。当前源码构建显示为 `1.4.2-dev`，尚未发布或完成 Windows 实机验收。
+这是 **Windows x64 / Notepad--（Qt 5）** 的第三方插件。使用者已在工作电脑上验证 v1.4.1 正式版，暂未发现问题。当前源码构建显示为 `1.4.2-dev`，尚未发布。
+
+## 版本兼容
+
+开发和测试优先适配 [Notepad-- 最新正式稳定版](https://gitee.com/cxasm/notepad--/releases)，不跟随预览版。只要不影响新版功能、性能、稳定性和使用体验，就尽量保留旧版支持。若兼容旧版需要作出取舍，优先新版，并在此处和发布说明中列出新的最低支持版本及原因。
+
+| Notepad-- 版本 | 当前支持范围 |
+| --- | --- |
+| [3.9.3](https://github.com/cxasm/notepad--/releases/tag/notepad-v3.9.3) | 当前稳定版，优先开发与测试 |
+| [3.9.2](https://github.com/cxasm/notepad--/releases/tag/notepad-v3.9.2) | 当前最低维护版本，保留兼容 |
+| 早于 3.9.2 | 未验证，可能可用，不承诺支持 |
+
+截至 2026-12-24，v1.4.1 和开发版所需的 DLL 接口在上述两版官方便携包中均可找到。自动化检查使用便携包自带的运行库。开发版在完整 Notepad-- 窗口中的快捷键、焦点和视图行为仍需实机复验。请勿将本插件用于 Qt 6 版。
 
 ## 安装与回退
 
@@ -52,7 +64,7 @@ v1.4.1 修复了带末尾换行的文件中，从文件末尾连续上移可能�
 
 ## 构建与测试
 
-**GitHub Actions** 会在向 `main` 推送或发起 Pull Request 时运行。也可以在 [Actions](https://github.com/yesanshao007/ndd-ini-hotkeys/actions/workflows/build-windows.yml) 选择 **Run workflow** 和目标分支。Windows 作业用 MSVC 运行核心测试、构建 DLL 并检查两个插件入口。Linux 作业用 AddressSanitizer 和 UndefinedBehaviorSanitizer 检查核心逻辑。
+**GitHub Actions** 会在向 `main` 推送或发起 Pull Request 时运行。也可以在 [Actions](https://github.com/yesanshao007/ndd-ini-hotkeys/actions/workflows/build-windows.yml) 选择 **Run workflow** 和目标分支。Windows 作业用 MSVC 运行核心测试、构建 DLL，再核对两版便携包的 SHA-256。[运行库测试](tests/ndd_smoke.cpp)分别加载插件，调用两个入口，检查菜单和快捷键绑定，并在编辑控件中执行段落移动、折叠和撤销。Linux 作业用 AddressSanitizer 和 UndefinedBehaviorSanitizer 检查核心逻辑。
 
 如需测试开发版，在对应运行的 **Artifacts** 中下载 `ndd_ini_hotkeys-windows-x64`，产物保留 7 天。日常使用请下载正式版。
 
@@ -78,4 +90,4 @@ c++ -std=c++17 -Wall -Wextra -Wpedantic section_move_test.cpp -o section_move_te
 
 ## 许可证与来源
 
-本项目自有源码按 [GPL-3.0-only](LICENSE) 发布。对应版本的源码归档可在发布页下载。[Notepad-- 3.9.2](https://gitee.com/cxasm/notepad--/releases/tag/v3.9.2) 与本插件分别发布。仓库包含 [Notepad-- 官方插件项目](https://gitee.com/cxasm/ndd-plugin)的最小构建文件，保留上游许可证及文件内声明，详见[来源和校验值](third_party/ndd108/README.md)与[上游许可证](third_party/ndd108/LICENSE)。
+本项目自有源码按 [GPL-3.0-only](LICENSE) 发布。对应版本的源码归档可在发布页下载。[Notepad--](https://gitee.com/cxasm/notepad--) 与本插件分别发布。仓库包含 [Notepad-- 官方插件项目](https://gitee.com/cxasm/ndd-plugin)的最小构建文件，保留上游许可证及文件内声明，详见[来源和校验值](third_party/ndd108/README.md)与[上游许可证](third_party/ndd108/LICENSE)。
