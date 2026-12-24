@@ -1,7 +1,6 @@
 // Load the built plugin with a portable Notepad-- distribution's own Qt
 // and qmyedit DLLs. No installed editor or user files are involved.
 #include <pluginGl.h>
-#include <qscilexerproperties.h>
 #include <qsciscintilla.h>
 #include <QAction>
 #include <QApplication>
@@ -21,6 +20,7 @@ using Sci = QsciScintillaBase;
 } } while (false)
 
 int main(int argc, char** argv) {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     QApplication app(argc, argv);
     QLibrary plugin(app.applicationDirPath() + "/plugin/ndd_ini_hotkeys.dll");
     if (!plugin.load()) {
@@ -35,7 +35,6 @@ int main(int argc, char** argv) {
     std::printf("Qt %s, plugin %s\n", qVersion(), qPrintable(data.m_version));
 
     QWidget host;
-    QsciLexerProperties ini;
     QsciScintilla editor(&host);
     QMenu menu(&host);
     data.m_rootMenu = &menu;
@@ -45,19 +44,26 @@ int main(int argc, char** argv) {
     CHECK(actions[0]->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Up));
     CHECK(actions[1]->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Down));
 
-    // Follow ScintillaEditView's INI setup, including fold notifications.
-    editor.setFolding(QsciScintilla::BoxedTreeFoldStyle);
-    editor.setLexer(&ini);
+    // Select the Properties lexer directly, without the host's theme setup.
+    editor.SendScintilla(Sci::SCI_SETLEXERLANGUAGE, "props");
+    editor.SendScintilla(Sci::SCI_SETPROPERTY, "fold", "1");
     const std::string original = "[A]\r\nx=1\r\n[B]\r\ny=2\r\n\r\n[C]\r\nz=3";
     const std::string moved = "[A]\r\nx=1\r\n[C]\r\nz=3\r\n\r\n[B]\r\ny=2";
-    editor.setText(QString::fromStdString(original));
+    editor.SendScintilla(Sci::SCI_SETTEXT, original.c_str());
+    editor.SendScintilla(Sci::SCI_EMPTYUNDOBUFFER);
     CHECK(editor.text().toUtf8().toStdString() == original);
     editor.SendScintilla(Sci::SCI_COLOURISE, 0UL, -1L);
+    std::printf("lexer=%ld lines=%ld B level=%lx child=%ld\n",
+                editor.SendScintilla(Sci::SCI_GETLEXER),
+                editor.SendScintilla(Sci::SCI_GETLINECOUNT),
+                editor.SendScintilla(Sci::SCI_GETFOLDLEVEL, 2),
+                editor.SendScintilla(Sci::SCI_GETLASTCHILD, 2UL, -1L));
     CHECK(editor.SendScintilla(Sci::SCI_GETLEXER) == Sci::SCLEX_PROPERTIES);
     CHECK(editor.SendScintilla(Sci::SCI_GETFOLDLEVEL, 2) & Sci::SC_FOLDLEVELHEADERFLAG);
     editor.SendScintilla(Sci::SCI_FOLDLINE, 2UL, static_cast<long>(Sci::SC_FOLDACTION_CONTRACT));
     CHECK(!editor.SendScintilla(Sci::SCI_GETLINEVISIBLE, 3));
     editor.SendScintilla(Sci::SCI_SETEMPTYSELECTION, static_cast<unsigned long>(original.size()));
+    std::puts("Moving C before folded B");
     actions[0]->trigger();
     CHECK(editor.text().toUtf8().toStdString() == moved);
     CHECK(!editor.SendScintilla(Sci::SCI_GETLINEVISIBLE, 6));
