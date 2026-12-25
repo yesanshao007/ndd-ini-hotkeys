@@ -154,7 +154,7 @@ void move_current_section(QWidget* host,
 
 extern "C" NDD_EXPORT bool NDD_PROC_IDENTIFY(NDD_PROC_DATA* data) {
     if (!data) return false;
-    data->m_version = QStringLiteral("1.4.2-dev");
+    data->m_version = QStringLiteral("1.4.2");
     data->m_strPlugName = QStringLiteral("INI Section 移动 ") + data->m_version;
     data->m_strComment = QStringLiteral("Ctrl+Alt+上/下移动光标所在的完整 Section");
     data->m_auther = QStringLiteral("Codex");
