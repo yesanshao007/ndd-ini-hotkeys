@@ -10,10 +10,25 @@ permissions:
   contents: read
 
 jobs:
+  test-core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test section moves with ASan and UBSan
+        run: |
+          clang++ -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Wconversion -Werror \
+            -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer \
+            section_move_test.cpp -o section_move_test
+          ./section_move_test
+
   build:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Install Qt 5.15.2 for MSVC x64
         uses: jurplel/install-qt-action@v4
@@ -26,9 +41,7 @@ jobs:
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           if errorlevel 1 exit /b 1
-          set "NDD_SDK_ROOT=%GITHUB_WORKSPACE%\third_party\ndd108"
-          if not exist "%NDD_SDK_ROOT%\x64\Release\qmyedit_qt5.lib" exit /b 1
-          cl /nologo /EHsc /std:c++17 section_move_test.cpp /Fe:section_move_test.exe
+          cl /nologo /EHsc /std:c++17 /utf-8 /W4 /WX section_move_test.cpp /Fe:section_move_test.exe
           if errorlevel 1 exit /b 1
           section_move_test.exe
           if errorlevel 1 exit /b 1
@@ -36,6 +49,40 @@ jobs:
           if errorlevel 1 exit /b 1
           nmake
           if errorlevel 1 exit /b 1
+          qmake -o Makefile.smoke ndd_ini_hotkeys.pro CONFIG+=ndd_smoke
+          if errorlevel 1 exit /b 1
+          nmake /f Makefile.smoke
+          if errorlevel 1 exit /b 1
+
+      - name: Test plugin with stable and previous Notepad-- runtimes
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          # Primary stable release first. Pin the upstream Windows x64 ZIPs.
+          $versions = [ordered]@{
+            '3.9.3' = 'd4d40d691499582af426153e1ec5891547fe73a722b69fa00ef8f0429fe702df'
+            '3.9.2' = '68e95ba7b5f97e98e60ef571ecd8a1e99f7a88052e99cabc4bf25eb7b1eae910'
+          }
+          foreach ($v in $versions.Keys) {
+            Write-Host "Testing Notepad-- $v"
+            $name = "Notepad--v$v-win10-portable"
+            $zip = "$env:RUNNER_TEMP\$name.zip"
+            $dir = "$env:RUNNER_TEMP\$name"
+            $url = "https://github.com/cxasm/notepad--/releases/download/notepad-v$v/$name.zip"
+            Invoke-WebRequest $url -OutFile $zip -MaximumRetryCount 2
+            if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $versions[$v]) {
+              throw "Unexpected SHA-256 for $name"
+            }
+            Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+            Copy-Item build\ndd_smoke.exe $dir
+            Copy-Item build\ndd_ini_hotkeys.dll "$dir\plugin"
+            # Keep the build kit off the search path during the actual test.
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+            $env:QT_PLUGIN_PATH = $dir
+            $env:QT_QPA_PLATFORM_PLUGIN_PATH = "$dir\platforms"
+            & "$dir\ndd_smoke.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Notepad-- $v runtime test failed ($LASTEXITCODE)" }
+          }
 
       - name: Upload DLL
         uses: actions/upload-artifact@v6
