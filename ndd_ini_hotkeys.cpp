@@ -4,6 +4,7 @@
 #include <qsciscintilla.h>
 
 #include <QAction>
+#include <QCoreApplication>
 #include <QKeySequence>
 #include <QMenu>
 #include <QStatusBar>
@@ -153,8 +154,11 @@ void move_current_section(QWidget* host,
 } // namespace
 
 extern "C" NDD_EXPORT bool NDD_PROC_IDENTIFY(NDD_PROC_DATA* data) {
-    if (!data) return false;
-    data->m_version = QStringLiteral("1.4.2");
+    // A stale set of DLLs on PATH can let Windows load a plugin built for
+    // the other Qt major. Only the host's Qt has an application instance.
+    // Check before touching its QString fields, which have a different ABI.
+    if (!data || !QCoreApplication::instance()) return false;
+    data->m_version = QStringLiteral("1.5.0");
     data->m_strPlugName = QStringLiteral("INI Section 移动 ") + data->m_version;
     data->m_strComment = QStringLiteral("Ctrl+Alt+上/下移动光标所在的完整 Section");
     data->m_auther = QStringLiteral("Codex");

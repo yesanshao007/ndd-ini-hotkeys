@@ -8,3 +8,7 @@
 /section_move_test
 /section_move_test.exe
 /section_move_test.obj
+
+# MSVC import files generated from the Qt 6 definition
+/qmyedit_qt6.lib
+/qmyedit_qt6.exp

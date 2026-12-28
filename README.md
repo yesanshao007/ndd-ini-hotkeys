@@ -2,29 +2,30 @@
 
 把光标放在 `[Section]` 标题或段内任意一行，按 **Ctrl+Alt+↑ / ↓** 与相邻段交换位置。无需选中文本，也不占用剪贴板。光标跟随原段，插件会恢复各段的折叠状态和编辑区的滚动位置。
 
-**[下载 v1.4.2 正式版 · Windows x64](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/download/v1.4.2/NddIniHotkeys-v1.4.2-windows-x64.zip)** · [发布说明及 SHA-256](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/tag/v1.4.2) · [反馈问题](https://github.com/yesanshao007/ndd-ini-hotkeys/issues)
+**v1.5.0 · Windows x64**　[下载 Qt 6 版](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/download/v1.5.0/NddIniHotkeys-v1.5.0-windows-x64-qt6.zip) · [下载 Qt 5 版](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/download/v1.5.0/NddIniHotkeys-v1.5.0-windows-x64-qt5.zip) · [发布说明及 SHA-256](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/tag/v1.5.0) · [反馈问题](https://github.com/yesanshao007/ndd-ini-hotkeys/issues)
 
-这是适用于 **Windows x64 / Notepad--（Qt 5）** 的第三方插件。v1.4.2 修复了文件末尾没有换行时交换最后两段可能改变空行位置的问题，并改进了移动后的光标定位。
+## 选哪个包
 
-## 版本兼容
+**使用 Ndd 3.9.4 的 Qt 6 安装版，请下载 Qt 6 包。** v1.4.2 及以前的插件依赖 Qt 5，切换宿主后须更换 DLL。v1.5.0 起两版使用同一套移动逻辑和快捷键，分别编译。
 
-开发和测试优先适配 [Notepad-- 最新正式稳定版](https://gitee.com/cxasm/notepad--/releases)，不跟随预览版。只要不影响新版功能、性能、稳定性和使用体验，就尽量保留旧版支持。若兼容旧版需要作出取舍，优先新版，并在此处和发布说明中列出新的最低支持版本及原因。
+| Notepad--（Windows x64） | 与 `Notepad--.exe` 同目录的文件 | 插件 ZIP 后缀 | v1.5.0 最低维护版本 |
+| --- | --- | --- | --- |
+| 3.9.4 Qt 6 插件版 | `Qt6Core.dll` 和 `qmyedit_qt6.dll` | `-qt6.zip` | 3.9.4 |
+| 3.9.4 常规插件版、便携版，以及 3.9.3 和 3.9.2 的 Qt 5 版 | `Qt5Core.dll` 和 `qmyedit_qt5.dll` | `-qt5.zip` | 3.9.2 |
 
-| Notepad-- 版本 | 当前支持范围 |
-| --- | --- |
-| [3.9.3](https://github.com/cxasm/notepad--/releases/tag/notepad-v3.9.3) | 当前稳定版，优先开发与测试 |
-| [3.9.2](https://github.com/cxasm/notepad--/releases/tag/notepad-v3.9.2) | 当前最低维护版本，保留兼容 |
-| 早于 3.9.2 | 未验证，可能可用，不承诺支持 |
-
-Windows 自动化测试使用这两个版本官方便携包中的 Qt 5 和 qmyedit 运行库，检查菜单、快捷键绑定、移动、折叠和撤销。完整窗口中的实际按键、焦点和视图表现需另行验证，最新结果见 [v1.4.2 发布页](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/tag/v1.4.2)。请勿将本插件用于 Qt 6 版。
+[3.9.4 官方发布页](https://github.com/cxasm/notepad--/releases/tag/notepad-v3.9.4)列出了这两种安装包。若目录里同时有两套运行库，请按实际安装的版本选择，建议分目录安装。不要从其他版本补拷 Qt 或 qmyedit 文件。
 
 ## 安装与回退
 
-1. 解压正式版 ZIP，取得 `ndd_ini_hotkeys.dll`。如需校验，在 ZIP 所在目录打开 PowerShell，运行 `Get-FileHash .\NddIniHotkeys-v1.4.2-windows-x64.zip`，与发布页的 ZIP 校验值对照。
-2. 完全退出 Notepad--。找到与 `Notepad--.exe` 同级的 `plugin` 目录，将已有的同名 DLL 备份到该目录之外，再复制新 DLL。
-3. 重启 Notepad--，检查 **插件 → INI Section 移动 1.4.2** 中的上移和下移命令。可先用包内的两个 INI 样例试用，步骤见 `INSTALL.md`。
+1. 解压对应的 ZIP。可在 PowerShell 中用 `Get-FileHash .\NddIniHotkeys-v1.5.0-windows-x64-qt6.zip` 校验并与发布页对照，Qt 5 请改用对应文件名。
+2. 完全退出 Notepad--。找到与 `Notepad--.exe` 同级的 `plugin` 目录，将原插件备份到该目录之外。两个包内的插件都叫 `ndd_ini_hotkeys.dll`，**只放与宿主匹配的一份**，勿改名并存。
+3. 重启后检查 **插件 → INI Section 移动 1.5.0** 中的上移和下移命令。可用包内两个 INI 样例试用，步骤见 `INSTALL.md`。
 
-**卸载或回退**时先退出 Notepad--，删除 `plugin\ndd_ini_hotkeys.dll`，如需回退再放回备份。也可下载已在工作电脑上验证过的 [v1.4.1 正式版](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/tag/v1.4.1)。
+**卸载或回退**时先退出 Notepad--，移出 `plugin\ndd_ini_hotkeys.dll`。如有同一 Qt 主版本的备份可放回。Qt 5 可回退到 [v1.4.2](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/tag/v1.4.2)，该版曾在 Windows x64 的 Ndd 3.9.3 上通过实机验证。Qt 6 首次提供支持，没有旧版可回退时请卸载插件。
+
+## 版本兼容
+
+以 [Notepad-- 最新正式稳定版](https://gitee.com/cxasm/notepad--/releases)为开发基准，当前为 3.9.4。Qt 6 从提供官方 Windows x64 插件安装包的 3.9.4 开始维护，Qt 5 保留 [3.9.3](https://github.com/cxasm/notepad--/releases/tag/notepad-v3.9.3) 和 [3.9.2](https://github.com/cxasm/notepad--/releases/tag/notepad-v3.9.2) 的回归测试。更早版本未经验证。如兼容旧版会影响新版的功能、正确性、性能、稳定性、使用体验或可维护性，优先新版，并在此处和发布说明中说明下限及原因。
 
 ## 使用
 
@@ -52,23 +53,30 @@ port=8080
 
 插件保留 UTF-8 BOM，支持 CRLF、LF 和 CR。文件末尾有换行时，从末尾连续上移会一直移动同一段。
 
-v1.4.2 中，如果文件末尾没有换行，最后两段之间连续的换行符会保留在段间。例如 `[A]\n\n[B]` 变为 `[B]\n\n[A]`，移回后逐字节恢复原文。空格、Tab 和注释仍随原段移动。
+从 v1.4.2 起，如果文件末尾没有换行，最后两段之间连续的换行符会保留在段间。例如 `[A]\n\n[B]` 变为 `[B]\n\n[A]`，移回后逐字节恢复原文。空格、Tab 和注释仍随原段移动。
 
 移动后，插件重新记录光标的横向位置，供普通 ↑ / ↓ 导航使用。处理大文件时，插件会复用标题扫描结果，减少全文复制。
 
 ## 常见问题
 
-- **菜单找不到**。确认下载的是 Windows x64 包，DLL 直接放在 `plugin` 目录内。如果提示缺少 `VCRUNTIME140_1.dll` 等运行库，请安装或修复 Microsoft Visual C++ 2015–2022 x64 Redistributable。
+- **菜单找不到**。先按上表核对 Qt 主版本，检查 DLL 是否直接放在 `plugin` 目录内。如果提示缺少 `VCRUNTIME140_1.dll` 等运行库，请安装或修复 Microsoft Visual C++ 2015–2022 x64 Redistributable。
 - **快捷键无响应**。先从插件菜单执行同一命令。若菜单可用，检查显卡驱动或其他软件是否占用组合键。如需改键，可修改 [源码](ndd_ini_hotkeys.cpp)中的两个 `setShortcut(...)` 后自行构建。
-- **反馈问题**。在 [Issues](https://github.com/yesanshao007/ndd-ini-hotkeys/issues) 中附上插件版本、Notepad-- 版本、Windows 架构、复现步骤、操作前后的文本和预期结果。注明菜单能否复现、文件末尾是否有换行。请先移除账号、密钥和私人配置。
+- **反馈问题**。在 [Issues](https://github.com/yesanshao007/ndd-ini-hotkeys/issues) 中附上插件版本、Notepad-- 版本、Qt 主版本、Windows 架构、复现步骤、操作前后的文本和预期结果。注明菜单能否复现、文件末尾是否有换行。请先移除账号、密钥和私人配置。
 
 ## 构建与测试
 
-**GitHub Actions** 会在向 `main` 推送或发起 Pull Request 时运行。也可以在 [Actions](https://github.com/yesanshao007/ndd-ini-hotkeys/actions/workflows/build-windows.yml) 选择 **Run workflow** 和目标分支。Windows 作业用 MSVC 运行核心测试、构建 DLL，再核对两版便携包的 SHA-256。[运行库测试](tests/ndd_smoke.cpp)分别加载插件，调用两个入口，检查菜单和快捷键绑定，并在编辑控件中执行段落移动、折叠和撤销。Linux 作业用 AddressSanitizer 和 UndefinedBehaviorSanitizer 检查核心逻辑。
+[GitHub Actions](https://github.com/yesanshao007/ndd-ini-hotkeys/actions/workflows/build-windows.yml) 在向 `main` 推送、发起 PR 或手动运行时分别构建两个包。Windows 作业用 MSVC 测试核心逻辑，[校验并解包官方发行文件](tests/windows-runtime.ps1)，从搜索路径中移除构建套件后运行以下检查。
 
-如需测试某次构建，在对应运行的 **Artifacts** 中下载 `ndd_ini_hotkeys-windows-x64`，产物保留 7 天。日常使用请下载正式版。
+- **宿主加载**。分别启动 3.9.4 的 Qt 5 和 Qt 6 插件版，检查窗口和进程加载的插件路径。
+- **运行库与编辑控件**。[测试程序](tests/ndd_smoke.cpp)使用对应版本自带的 Qt 和 qmyedit，调用插件入口，检查菜单、快捷键绑定、双向移动、折叠与撤销。Qt 5 额外覆盖 3.9.3 和 3.9.2 便携包的运行库。
 
-**Windows 本地构建**需要 Visual Studio 2019 或 2022 的 C++ 桌面开发组件、Qt 5.15.2 MSVC2019 64-bit 和 Qt Creator。打开 [ndd_ini_hotkeys.pro](ndd_ini_hotkeys.pro)，选择对应的 64-bit Kit 和 Release 模式，构建得到 `build\ndd_ini_hotkeys.dll`。默认使用[仓库内的开发包](third_party/ndd108/README.md)，也可用 `NDD_SDK_ROOT` 指定其他路径。只复制插件 DLL，保留 Notepad-- 自带的 Qt 和 qmyedit 文件。
+Linux 作业用 AddressSanitizer 和 UndefinedBehaviorSanitizer 检查核心逻辑。自动化不能确认完整窗口中的实际按键、焦点或滚动体验，实机记录见[发布说明](https://github.com/yesanshao007/ndd-ini-hotkeys/releases/tag/v1.5.0)。
+
+如需测试某次构建，在对应运行的 **Artifacts** 中按 Qt 版本下载 `ndd_ini_hotkeys-windows-x64-qt5` 或 `ndd_ini_hotkeys-windows-x64-qt6`，解压后取得插件 ZIP。产物保留 7 天。
+
+**Windows 本地构建**使用 Visual Studio 2022 的 C++ 桌面开发组件和 Qt Creator。打开 [ndd_ini_hotkeys.pro](ndd_ini_hotkeys.pro)，选择 Qt 5.15.2 或 Qt 6.6.0 的 MSVC2019 64-bit Kit，使用独立构建目录和 Release 模式。输出分别为 `build\qt5\ndd_ini_hotkeys.dll` 和 `build\qt6\ndd_ini_hotkeys.dll`。默认使用[仓库内的开发包](third_party/ndd108/README.md)，也可用 `NDD_SDK_ROOT` 指定路径。Qt 6 构建会从 [导出符号清单](qmyedit_qt6.def)自动生成导入库。
+
+如需打包，用 Python 3 运行 `python scripts/package.py --qt 6 --dll build/qt6/ndd_ini_hotkeys.dll`。打包 Qt 5 时将两处 6 改为 5。ZIP 位于 `build/packages`，只含插件 DLL、许可证、安装说明和测试样例。
 
 **单独测试移动逻辑**无需 Qt，macOS 和 Linux 可在仓库根目录执行以下命令。
 

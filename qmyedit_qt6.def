@@ -1,0 +1,10 @@
+LIBRARY qmyedit_qt6.dll
+EXPORTS
+    ??0QsciScintilla@@QEAA@PEAVQWidget@@@Z
+    ??1QsciScintilla@@UEAA@XZ
+    ?text@QsciScintilla@@QEBA?AVQString@@XZ
+    ?SendScintilla@QsciScintillaBase@@QEBAJIH@Z
+    ?SendScintilla@QsciScintillaBase@@QEBAJIJJPEAD@Z
+    ?SendScintilla@QsciScintillaBase@@QEBAJIKJ@Z
+    ?SendScintilla@QsciScintillaBase@@QEBAJIPEBD0@Z
+    ?SendScintilla@QsciScintillaBase@@QEBAJIPEBD@Z
