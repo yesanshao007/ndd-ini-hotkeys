@@ -21,8 +21,9 @@ function Test-HostLoad($dir) {
             Start-Sleep -Milliseconds 500
             $process.Refresh()
             if ($process.HasExited) { throw "Ndd exited with code $($process.ExitCode)" }
-            if ($process.MainWindowHandle -and
+            if ($process.MainWindowHandle -ne [IntPtr]::Zero -and
                 $process.Modules.FileName -contains "$dir\plugin\ndd_ini_hotkeys.dll") {
+                if ($process.WaitForExit(1000)) { throw 'Ndd exited during plugin startup' }
                 Write-Host "Notepad--.exe loaded the Qt $Qt plugin from $dir\plugin"
                 return
             }
