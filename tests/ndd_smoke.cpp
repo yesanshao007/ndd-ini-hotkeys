@@ -1,4 +1,4 @@
-// Load the built plugin with a portable Notepad-- distribution's own Qt
+// Load the built plugin with a Notepad-- distribution's own Qt
 // and qmyedit DLLs. No installed editor or user files are involved.
 #include <pluginGl.h>
 #include <qsciscintilla.h>
@@ -21,8 +21,9 @@ using Sci = QsciScintillaBase;
 
 int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    QApplication app(argc, argv);
-    QLibrary plugin(app.applicationDirPath() + "/plugin/ndd_ini_hotkeys.dll");
+    // Run from the extracted Ndd directory. Before QApplication exists the
+    // plugin must refuse identification without writing into the host data.
+    QLibrary plugin(QStringLiteral("./plugin/ndd_ini_hotkeys.dll"));
     if (!plugin.load()) {
         std::fprintf(stderr, "%s\n", qPrintable(plugin.errorString()));
         return 1;
@@ -31,7 +32,11 @@ int main(int argc, char** argv) {
         plugin.resolve("NDD_PROC_IDENTIFY"));
     const auto init = reinterpret_cast<PluginMain>(plugin.resolve("NDD_PROC_MAIN"));
     NDD_PROC_DATA data;
-    CHECK(identify && init && identify(&data) && data.m_menuType == 1);
+    CHECK(identify && init && !identify(&data) && data.m_strPlugName.isEmpty());
+    QApplication app(argc, argv);
+    CHECK(identify(&data) && data.m_menuType == 1);
+    CHECK(data.m_strPlugName == QStringLiteral("INI Section 移动 ") + data.m_version);
+    CHECK(QString::fromLatin1(qVersion()) == QStringLiteral(QT_VERSION_STR));
     std::printf("Qt %s, plugin %s\n", qVersion(), qPrintable(data.m_version));
 
     QWidget host;
@@ -41,6 +46,11 @@ int main(int argc, char** argv) {
     CHECK(init(&host, plugin.fileName(), [&](QWidget*) { return &editor; }, {}, &data) == 0);
     const auto actions = menu.actions();
     CHECK(actions.size() == 2);
+    CHECK(actions[0]->text() == QStringLiteral("当前 Section 上移"));
+    CHECK(actions[1]->text() == QStringLiteral("当前 Section 下移"));
+    for (auto* action : actions) {
+        CHECK(action->shortcutContext() == Qt::WindowShortcut && !action->autoRepeat());
+    }
     CHECK(actions[0]->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Up));
     CHECK(actions[1]->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Down));
 
